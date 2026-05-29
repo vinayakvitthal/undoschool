@@ -1,0 +1,312 @@
+openapi: 3.0.3
+info:
+  title: Global Class Offering Booking System API
+  version: 1.0.0
+  description: Backend API for teacher-created class offerings and timezone-aware parent bookings.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/teachers/offerings:
+    post:
+      tags: [Teacher APIs]
+      summary: Create an offering
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOfferingRequest'
+      responses:
+        '201':
+          description: Offering created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/teachers/offerings/{offeringId}/sessions:
+    post:
+      tags: [Teacher APIs]
+      summary: Add a session to an offering
+      parameters:
+        - $ref: '#/components/parameters/OfferingId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddSessionRequest'
+      responses:
+        '201':
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/teachers/{teacherId}/offerings:
+    get:
+      tags: [Teacher APIs]
+      summary: Get offerings for a teacher
+      parameters:
+        - $ref: '#/components/parameters/TeacherId'
+      responses:
+        '200':
+          description: Teacher offerings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OfferingResponse'
+  /api/teachers/{teacherId}/sessions/upcoming:
+    get:
+      tags: [Teacher APIs]
+      summary: Get upcoming sessions for a teacher
+      parameters:
+        - $ref: '#/components/parameters/TeacherId'
+      responses:
+        '200':
+          description: Upcoming sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SessionResponse'
+  /api/parents/offerings:
+    get:
+      tags: [Parent APIs]
+      summary: Get available offerings in a parent timezone
+      parameters:
+        - $ref: '#/components/parameters/Timezone'
+      responses:
+        '200':
+          description: Available offerings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OfferingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/parents/offerings/{offeringId}/book:
+    post:
+      tags: [Parent APIs]
+      summary: Book an entire offering
+      parameters:
+        - $ref: '#/components/parameters/OfferingId'
+        - $ref: '#/components/parameters/Timezone'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookOfferingRequest'
+      responses:
+        '201':
+          description: Offering booked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/parents/{parentId}/bookings:
+    get:
+      tags: [Parent APIs]
+      summary: Get bookings for a parent
+      parameters:
+        - $ref: '#/components/parameters/ParentId'
+        - $ref: '#/components/parameters/Timezone'
+      responses:
+        '200':
+          description: Parent bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+components:
+  parameters:
+    OfferingId:
+      name: offeringId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TeacherId:
+      name: teacherId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ParentId:
+      name: parentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Timezone:
+      name: timezone
+      in: query
+      required: true
+      description: IANA timezone such as Asia/Kolkata or America/New_York.
+      schema:
+        type: string
+        example: America/New_York
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Booking conflict or capacity issue
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    CreateOfferingRequest:
+      type: object
+      required: [teacherId, courseName, title, teacherTimezone, capacity]
+      properties:
+        teacherId:
+          type: string
+          format: uuid
+        courseName:
+          type: string
+          example: Minecraft Coding
+        courseDescription:
+          type: string
+          example: Beginner coding through games
+        title:
+          type: string
+          example: Saturday Batch
+        teacherTimezone:
+          type: string
+          example: Asia/Kolkata
+        capacity:
+          type: integer
+          minimum: 1
+          example: 8
+    AddSessionRequest:
+      type: object
+      required: [startLocal, endLocal]
+      properties:
+        startLocal:
+          type: string
+          description: Local date-time in the offering teacher timezone, without an offset.
+          example: '2026-06-07T17:00:00'
+        endLocal:
+          type: string
+          description: Local date-time in the offering teacher timezone, without an offset.
+          example: '2026-06-07T18:00:00'
+    BookOfferingRequest:
+      type: object
+      required: [parentId]
+      properties:
+        parentId:
+          type: string
+          format: uuid
+    OfferingResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        courseName:
+          type: string
+        teacherId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        teacherTimezone:
+          type: string
+        capacity:
+          type: integer
+        bookedCount:
+          type: integer
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionResponse'
+    SessionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        offeringId:
+          type: string
+          format: uuid
+        teacherId:
+          type: string
+          format: uuid
+        startUtc:
+          type: string
+          format: date-time
+        endUtc:
+          type: string
+          format: date-time
+        startLocal:
+          type: string
+          format: date-time
+        endLocal:
+          type: string
+          format: date-time
+    BookingResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        parentId:
+          type: string
+          format: uuid
+        bookedAt:
+          type: string
+          format: date-time
+        offering:
+          $ref: '#/components/schemas/OfferingResponse'
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        details:
+          type: array
+          items:
+            type: string
