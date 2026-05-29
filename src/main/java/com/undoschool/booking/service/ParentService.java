@@ -65,6 +65,9 @@ public class ParentService {
 
         Offering offering = offeringRepository.findByIdForUpdate(offeringId)
                 .orElseThrow(() -> new NotFoundException("Offering not found: " + offeringId));
+        if (offering.getBookedCount() >= offering.getCapacity()) {
+            throw new BookingConflictException("Offering is full");
+        }
         List<ClassSession> sessions = sessionRepository.findByOfferingIdOrderByStartTime(offeringId);
         if (sessions.isEmpty()) {
             throw new BookingConflictException("Offering has no sessions to book");
